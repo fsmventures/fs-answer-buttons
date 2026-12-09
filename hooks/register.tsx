@@ -325,9 +325,13 @@ export const register: Register = on => {
     if (quote === null || e.props.hasSurvey) return next(e)
     const { Box, Button, Text } = $.ui.resolve(e)
     return (
-      <Box flexDirection="row" alignItems="center" columnGap="sm">
-        <Text bold>Reply to Claude</Text>
-        <Text dimColor>{shorten(quote, 80)}</Text>
+      // ✕ stays top right; the title and the passage wrap beside it when
+      // the window is narrow.
+      <Box flexDirection="row" alignItems="flex-start" columnGap="sm">
+        <Box flexDirection="row" flexWrap="wrap" columnGap="sm" flexGrow={1} flexShrink={1}>
+          <Text bold>Reply to Claude</Text>
+          <Text dimColor>{shorten(quote, 80)}</Text>
+        </Box>
         <Button key="fs-unreply" plain dimColor onPress={() => update($, replyTo, () => null)}>
           ✕
         </Button>
