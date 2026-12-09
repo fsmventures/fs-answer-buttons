@@ -17,12 +17,15 @@ const KEEP = 300
 // a messenger's reply bar until the message goes out or ✕ clears it.
 const replyTo = atom({ plugin: 'fs-answer-buttons', key: 'replyTo' } as const, null)
 
-// What each reply was sent in reply to, by the text as typed, so the sent
-// bubble can show it: a message sent at once is drawn from what was typed,
-// without the quote that went out with it. (A message queued while Claude
-// works is drawn with the quote; its text then misses this map, so the quote
-// never shows twice.) Kept with the conversation.
-const quoted = atom({ plugin: 'fs-answer-buttons', key: 'quoted' } as const, {}, { shape: 'quoted-1' })
+// What each reply was sent in reply to, by the id of the row it was stored
+// as, so the sent bubble can show it: a message sent at once is drawn from
+// what was typed, without the quote that went out with it. By row, not by
+// text: two replies that both say "test" keep their own quotes, and no other
+// row picks one up. Kept with the conversation.
+const quoted = atom({ plugin: 'fs-answer-buttons', key: 'quoted' } as const, {}, { shape: 'quoted-2' })
+
+// The reply just sent, until the row that stores it comes by.
+let sending: { text: string; quote: string } | null = null
 
 // Prompts the person wrote, not ones a plugin, task or peer sent.
 const BY_PERSON = new Set(['composer', 'bridge', 'sdk'])
@@ -334,23 +337,36 @@ export const register: Register = on => {
     const quote = await read($, replyTo)
     if (quote === null) return next(e)
     await update($, replyTo, () => null)
+    const text = `${quoteBlock(quote)}
+${e.text}`
+    sending = { text, quote }
+    return next({ ...e, text })
+  })
+
+  // The row that stores the reply just sent: keep its quote under its id.
+  on('session.append', { door: 'prompt' }, async ($, e, next) => {
+    const stored = await next(e)
+    const reply = sending
+    if (reply === null || stored.deny !== undefined) return stored
+    const said = e.message.content.map(b => (b.type === 'text' ? b.text : '')).join('')
+    if (said.trim() !== reply.text.trim()) return stored
+    sending = null
     await update(
       $,
       quoted,
-      all => {
-        const { [e.text]: _old, ...rest } = all
-        return { ...Object.fromEntries(Object.entries(rest).slice(-99)), [e.text]: quote }
-      },
+      all => ({ ...Object.fromEntries(Object.entries(all).slice(-99)), [stored.uuid]: reply.quote }),
       { lasts: 'transcript' },
     )
-    return next({ ...e, text: `${quoteBlock(quote)}\n${e.text}` })
+    return stored
   })
 
   // A message sent as a reply shows what it replied to, dim, above the bubble.
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
     const engine = await next(e)
     if (!BY_PERSON.has(e.props.origin.kind)) return engine
-    const quote = (await read($, quoted))[e.props.text]
+    // A queued message is drawn from the sent text, quote included.
+    if (e.props.text.trimStart().startsWith('>')) return engine
+    const quote = (await read($, quoted))[e.requestId]
     if (quote === undefined) return engine
     const { Box, Text } = $.ui.resolve(e)
     return (

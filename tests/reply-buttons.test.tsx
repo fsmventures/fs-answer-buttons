@@ -140,28 +140,55 @@ test('right-click a passage: reply puts it in the reply bar, yes sends at once',
   expect(await bar.find({ type: 'Text', text: 'Move the reminder to Monday' })).toBeDefined()
   await bar.unmount()
 
+  // The engine stores each prompt as a row; the mod keeps the quote by row id.
+  const store = (uuid: string, text: string) =>
+    $.session.append({
+      message: { type: 'user', role: 'user', content: [{ type: 'text', text }] },
+      door: 'prompt',
+      origin: { kind: 'composer' },
+      uuid,
+    } as never)
+
   // The next message the person sends carries the passage, and the bar clears.
   await $.prompt.submit({ text: 'Make it Tuesday', origin: { kind: 'composer' } } as never)
   expect(sent[1]).toBe('> Move the reminder to Monday\n\nMake it Tuesday')
+  await store('row-1', sent[1] ?? '')
   await $.prompt.submit({ text: 'Thanks', origin: { kind: 'composer' } } as never)
   expect(sent[2]).toBe('Thanks')
+  await store('row-2', sent[2] ?? '')
 
-  // The sent bubble shows what it replied to; the other one does not.
-  const shows = async (text: string) => {
+  // A second reply with the same words, to another passage.
+  const again = await $.ui.mount({
+    plugin: 'fs-answer-buttons',
+    surface: 'desktop',
+    component: 'ContextMenu',
+    props: { selection: { text: 'Book the meeting room' } },
+  })
+  await again.press({ key: 'fs-reply' })
+  await again.unmount()
+  await $.prompt.submit({ text: 'Make it Tuesday', origin: { kind: 'composer' } } as never)
+  await store('row-3', sent[3] ?? '')
+
+  // Each sent bubble shows what it replied to; other rows show nothing.
+  const shows = async (requestId: string, text: string, kind = 'composer') => {
     const row = await $.ui.mount({
       plugin: 'fs-answer-buttons',
       surface: 'desktop',
       component: 'UserMessage',
-      props: { text, origin: { kind: 'composer' }, isExpanded: true } as never,
+      requestId,
+      props: { text, origin: { kind }, isExpanded: true } as never,
     })
-    const found = await row.find({ type: 'Text', text: /^↩/ })
+    const monday = (await row.find({ type: 'Text', text: /^↩.*Monday/ })) !== undefined
+    const room = (await row.find({ type: 'Text', text: /^↩.*room/ })) !== undefined
     await row.unmount()
-    return found !== undefined
+    return monday ? 'Monday' : room ? 'room' : 'none'
   }
-  expect(await shows('Make it Tuesday')).toBe(true)
-  expect(await shows('Thanks')).toBe(false)
+  expect(await shows('row-1', 'Make it Tuesday')).toBe('Monday')
+  expect(await shows('row-3', 'Make it Tuesday')).toBe('room')
+  expect(await shows('row-2', 'Thanks')).toBe('none')
+  expect(await shows('row-9', 'A note from another session', 'peer')).toBe('none')
   // Drawn from the sent text (a queued message): the app shows the quote itself.
-  expect(await shows('> Move the reminder to Monday\n\nMake it Tuesday')).toBe(false)
+  expect(await shows('row-1', sent[1] ?? '')).toBe('none')
 })
 
 test('right-click a reply with nothing selected: reply to it, or to one of its questions', async ($, on) => {
