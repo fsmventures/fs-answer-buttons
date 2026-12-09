@@ -104,9 +104,33 @@ export const register: Register = on => {
     remember(e.requestId, e.props.text)
 
     const points = findPoints(e.props.text)
-    if (points.length === 0) return engine
+    const isDesktop = e.surface === 'desktop'
+    if (points.length === 0 && !isDesktop) return engine
 
     const { Box, Button, Text } = $.ui.resolve(e)
+    // Desktop: a quiet Reply that shows while the pointer is over the reply,
+    // laid over its bottom right corner so nothing below it moves. It puts the
+    // reply in the reply bar, as Reply in the right-click menu does.
+    const hoverReply = isDesktop && (
+      <Box display="none" hover={{ display: 'flex' }} position="absolute" right={0} bottom={0}>
+        <Button
+          key={`${e.requestId}:reply-all`}
+          dimColor
+          onPress={() => update($, replyTo, () => opening(e.props.text))}
+        >
+          Reply
+        </Button>
+      </Box>
+    )
+    if (points.length === 0) {
+      return (
+        <Box key={`${e.requestId}:hover`} flexDirection="column">
+          {engine}
+          {hoverReply}
+        </Box>
+      )
+    }
+
     const done = await read($, answered)
     const keyOf = (point: Point) => `${e.requestId}#${point.id}`
     const tagWidth = Math.max(0, ...points.map(p => rowTag(p).length))
@@ -213,7 +237,7 @@ export const register: Register = on => {
     }
 
     return (
-      <Box flexDirection="column">
+      <Box key={`${e.requestId}:hover`} flexDirection="column">
         {engine}
         <Box
           flexDirection="column"
@@ -223,6 +247,7 @@ export const register: Register = on => {
         >
           {points.map(row)}
         </Box>
+        {hoverReply}
       </Box>
     )
   })

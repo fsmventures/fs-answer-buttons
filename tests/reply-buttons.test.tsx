@@ -99,10 +99,10 @@ test('tap two points and reply to the third, on every surface', async ($, on) =>
   }
 })
 
-test('a reply with nothing to answer is left as the engine draws it', async $ => {
+test('a reply with nothing to answer gets no answer buttons', async $ => {
   const ui = await $.ui.mount({
     ...MESSAGE,
-    surface: 'desktop',
+    surface: 'terminal',
     props: { text: 'All done. The fix is live.', isFirstOfReply: true },
   })
   expect(await ui.find({ type: 'Button' })).toBeUndefined()
@@ -273,4 +273,24 @@ test('each row is labelled with the number the reply shows, not its ticket id', 
     ['1. Merge it now?', '2. WEB-212: publish the pricing page today?', '', '**Shall I send the draft?**'].join('\n'),
   ).map(rowTag)
   expect(tags).toEqual(['1', '2', ''])
+})
+
+test('desktop: every reply has a Reply that shows on hover; the terminal has none', async $ => {
+  const plain = { ...MESSAGE, requestId: 'msg-plain', props: { text: 'All done. The fix is live.', isFirstOfReply: true } }
+  const term = await $.ui.mount({ ...plain, surface: 'terminal' })
+  expect(await term.find({ type: 'Button' })).toBeUndefined()
+  await term.unmount()
+
+  const desk = await $.ui.mount({ ...plain, surface: 'desktop' })
+  await desk.press({ key: 'msg-plain:reply-all' })
+  await desk.unmount()
+  const bar = await $.ui.mount({
+    plugin: 'fs-answer-buttons',
+    surface: 'desktop',
+    component: 'AbovePrompt',
+    // Only what the bar reads; the rest of the band's props do not matter here.
+    props: { hasSurvey: false, isCollapsed: false, isWorking: false } as never,
+  })
+  expect(await bar.find({ type: 'Text', text: 'All done. The fix is live.' })).toBeDefined()
+  await bar.unmount()
 })
