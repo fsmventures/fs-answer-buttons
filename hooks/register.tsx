@@ -17,11 +17,6 @@ const KEEP = 300
 // a messenger's reply bar until the message goes out or ✕ clears it.
 const replyTo = atom({ plugin: 'fs-answer-buttons', key: 'replyTo' } as const, null)
 
-// What each reply was sent in reply to, by the text as typed, so the sent
-// bubble can show it: the app draws the bubble from what was typed, without
-// the quote that went out with it. Kept with the conversation.
-const quoted = atom({ plugin: 'fs-answer-buttons', key: 'quoted' } as const, {}, { shape: 'quoted-1' })
-
 // Prompts the person wrote, not ones a plugin, task or peer sent.
 const BY_PERSON = new Set(['composer', 'bridge', 'sdk'])
 
@@ -332,30 +327,6 @@ export const register: Register = on => {
     const quote = await read($, replyTo)
     if (quote === null) return next(e)
     await update($, replyTo, () => null)
-    await update(
-      $,
-      quoted,
-      all => {
-        const { [e.text]: _old, ...rest } = all
-        return { ...Object.fromEntries(Object.entries(rest).slice(-99)), [e.text]: quote }
-      },
-      { lasts: 'transcript' },
-    )
     return next({ ...e, text: `${quoteBlock(quote)}\n${e.text}` })
-  })
-
-  // A message sent as a reply shows what it replied to, dim, above the bubble.
-  on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
-    const engine = await next(e)
-    if (!BY_PERSON.has(e.props.origin.kind)) return engine
-    const quote = (await read($, quoted))[e.props.text]
-    if (quote === undefined) return engine
-    const { Box, Text } = $.ui.resolve(e)
-    return (
-      <Box flexDirection="column" alignItems={e.surface === 'terminal' ? 'flex-start' : 'flex-end'}>
-        <Text dimColor>↩ {shorten(quote, 90)}</Text>
-        {engine}
-      </Box>
-    )
   })
 }
