@@ -49,6 +49,9 @@ test('the reviewer cases: sentences, far options, open questions, repeats', () =
   expect(findPoints('**Merge now or wait for Monday?**')[0]?.isYesNo).toBe(false)
   expect(findPoints('> **Shall I send it?**').length).toBe(1)
 
+  const loose = findPoints('**Which route?**\n\n1. Spare account (my pick): slow.\n\n2. Main account: fast.\n\n3. Queue: 17 days.')
+  expect(loose[0]?.choices.map(c => c.label)).toEqual(['1', '2', '3'])
+
   const twice = findPoints('1. First?\n\ntext\n\n1. Again?')
   expect(twice.map(p => p.id)).toEqual(['1', '1b'])
 

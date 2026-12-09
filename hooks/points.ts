@@ -153,7 +153,6 @@ export function findPoints(markdown: string): Point[] {
       if (blanks > 1) close()
       continue
     }
-    const wasBlank = blanks > 0
     blanks = 0
 
     if (open !== undefined) {
@@ -166,20 +165,20 @@ export function findPoints(markdown: string): Point[] {
           continue
         }
       }
-      const gap = wasBlank && open.choices.length > 0
       const n = open.choices.length
       const isDigits = n > 0 && /^\d$/.test(open.choices[0]?.label ?? '')
       const option = isDigits ? null : OPTION.exec(line)
       const label = option?.[1] ?? option?.[2] ?? option?.[3]
-      // Options run A, B, C in order and follow without a gap once started.
-      if (option !== null && label === String.fromCharCode(65 + n) && !gap) {
+      // Options run A, B, C in order; one blank line between them is fine
+      // (a loose list), text that is no option ends them.
+      if (option !== null && label === String.fromCharCode(65 + n)) {
         open.choices.push(choice(label, plain(option[4] ?? '')))
         continue
       }
       // Numbered options only under a question without its own number, and
       // only lines that do not ask themselves.
       const numbered = open.isNumbered || (n > 0 && !isDigits) ? null : NUMBERED_OPTION.exec(line)
-      if (numbered !== null && numbered[1] === String(n + 1) && !gap && !asks(numbered[2] ?? '')) {
+      if (numbered !== null && numbered[1] === String(n + 1) && !asks(numbered[2] ?? '')) {
         open.choices.push(choice(numbered[1], plain(numbered[2] ?? '')))
         continue
       }

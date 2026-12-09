@@ -113,10 +113,11 @@ export const register: Register = on => {
     if (points.length === 0 && !isDesktop) return engine
 
     const { Box, Button, Text } = $.ui.resolve(e)
-    // Desktop: a quiet Reply that shows while the pointer is over the reply,
-    // laid over its bottom right corner so nothing below it moves. It puts the
-    // reply in the reply bar, as Reply in the right-click menu does.
-    const hoverReply = isDesktop && (
+    // Desktop: a quiet Reply that shows while the pointer is over a reply
+    // without question buttons (those have their own Reply), laid over its
+    // bottom right corner so nothing below it moves. It puts the reply in the
+    // reply bar, as Reply in the right-click menu does.
+    const hoverReply = isDesktop && points.length === 0 && (
       <Box display="none" hover={{ display: 'flex' }} position="absolute" right={0} bottom={0}>
         <Button
           key={`${e.requestId}:reply-all`}
