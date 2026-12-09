@@ -46,7 +46,13 @@ Open questions (*which*, *what*, *how* … and *this or that?*) get no Yes and N
 
 ## Install
 
-At the prompt of a Claude Code terminal session:
+The quickest way: paste this into Claude Code (the desktop app's Code tab or a terminal session), and Claude installs it for you:
+
+```text
+Please install the Claude Code plugin "fs-answer-buttons" for me. Run `claude plugin install fs-answer-buttons --marketplace fsmventures/fs-answer-buttons --scope user -y`, then tell me to type /reload-plugins (new chats pick it up on their own).
+```
+
+Or do it yourself, at the prompt of a Claude Code terminal session:
 
 ```
 /plugin install fs-answer-buttons --marketplace fsmventures/fs-answer-buttons
