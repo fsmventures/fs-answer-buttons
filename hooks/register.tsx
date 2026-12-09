@@ -325,16 +325,18 @@ export const register: Register = on => {
     if (quote === null || e.props.hasSurvey) return next(e)
     const { Box, Button, Text } = $.ui.resolve(e)
     return (
-      // ✕ stays top right; the title and the passage wrap beside it when
-      // the window is narrow.
-      <Box flexDirection="row" alignItems="flex-start" columnGap="sm">
-        <Box flexDirection="row" flexWrap="wrap" columnGap="sm" flexGrow={1} flexShrink={1}>
+      // ✕ pinned top right, with room kept free for it, so a narrow window
+      // that wraps the title and the passage never pushes it down.
+      <Box flexDirection="column" paddingRight={4}>
+        <Box flexDirection="row" flexWrap="wrap" columnGap="sm">
           <Text bold>Reply to Claude</Text>
           <Text dimColor>{shorten(quote, 80)}</Text>
         </Box>
-        <Button key="fs-unreply" plain dimColor onPress={() => update($, replyTo, () => null)}>
-          ✕
-        </Button>
+        <Box position="absolute" top={0} right={0}>
+          <Button key="fs-unreply" plain dimColor onPress={() => update($, replyTo, () => null)}>
+            ✕
+          </Button>
+        </Box>
       </Box>
     )
   })
