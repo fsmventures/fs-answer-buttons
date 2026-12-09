@@ -1,0 +1,244 @@
+import { expect, test } from 'claude-code/testing'
+
+import { findPoints, rowTag } from '../hooks/points'
+
+const REPLY = [
+  '**Three things need you**',
+  '',
+  '1. Merge the upload fix now (PR 1196)? It is green and reviewed.',
+  '2. Send the draft to the client today?',
+  '3. Desk setup ABC-614: which kit should we buy?',
+  '   A. Starter set, about USD 31',
+  '   B. Full set with a lamp, about USD 82',
+  '   C. Nothing for now',
+  '',
+  'The rest is done and needs nothing.',
+].join('\n')
+
+const MESSAGE = {
+  plugin: 'fs-answer-buttons',
+  component: 'AssistantMessage',
+  requestId: 'msg-1',
+  props: { text: REPLY, isFirstOfReply: true },
+} as const
+
+test('the parser finds the three points and their options', () => {
+  const points = findPoints(REPLY)
+  expect(points.map(p => p.ref)).toEqual(['1', '2', 'ABC-614'])
+  expect(points[2]?.choices.map(c => c.label)).toEqual(['A', 'B', 'C'])
+  expect(points[0]?.choices).toEqual([])
+})
+
+test('statements, code and lists without a question get no buttons', () => {
+  expect(findPoints('1. Done.\n2. Merged.\n\n```\n1. what?\n```')).toEqual([])
+  expect(findPoints('**Shall I send it?**').map(p => p.id)).toEqual(['Q1'])
+  expect(findPoints('1. Fixed the upload. Why? Because the key expired.')).toEqual([])
+  expect(findPoints('2. Did I miss anything? No, all parts checked.')).toEqual([])
+  expect(findPoints('1. He asked «Did you fix it?» and it is fixed.')).toEqual([])
+})
+
+test('the reviewer cases: sentences, far options, open questions, repeats', () => {
+  const sentence = findPoints('**Shall I merge it?**\nA green run on main proves it.')
+  expect(sentence[0]?.choices).toEqual([])
+  expect(sentence[0]?.isYesNo).toBe(true)
+
+  const far = findPoints('**Shall I merge it?**\n\nIt is green.\n\n## Appendix\nA. one\nB. two')
+  expect(far[0]?.choices).toEqual([])
+
+  expect(findPoints('**Which one?**')[0]?.isYesNo).toBe(false)
+  expect(findPoints('**Merge now or wait for Monday?**')[0]?.isYesNo).toBe(false)
+  expect(findPoints('> **Shall I send it?**').length).toBe(1)
+
+  const twice = findPoints('1. First?\n\ntext\n\n1. Again?')
+  expect(twice.map(p => p.id)).toEqual(['1', '1b'])
+
+  const refs = findPoints('**Which first?**\nA. ABC-614 kits\nB. XY-742 code')
+  expect(refs[0]?.ref).toBe('Q1')
+})
+
+test('tap two points and reply to the third, on every surface', async ($, on) => {
+  const sent: string[] = []
+  const filled: string[] = []
+  on('prompt.submit', (_, e) => {
+    sent.push(e.text)
+    return { text: e.text }
+  })
+  on('prompt.fill', (_, e) => {
+    filled.push(e.text)
+    return { isFilled: true, text: e.text, cursor: e.text.length }
+  })
+  for (const surface of ['desktop', 'mobile', 'terminal', 'vscode'] as const) {
+    sent.length = 0
+    filled.length = 0
+
+    const ui = await $.ui.mount({ ...MESSAGE, requestId: `msg-${surface}`, surface })
+    const id = `msg-${surface}`
+
+    await ui.press({ key: `${id}#1:yes` })
+    await ui.press({ key: `${id}#3:B` })
+    await ui.press({ key: `${id}#2:reply` })
+
+    expect(sent).toEqual([
+      '1 «Merge the upload fix now (PR 1196)? It is green and reviewed.»: yes',
+      'ABC-614 «Desk setup ABC-614: which kit should we buy?»: B (Full set with a lamp, about USD 82)',
+    ])
+    expect(filled).toEqual(['2 «Send the draft to the client today?»: '])
+
+    // The tapped points now show what was sent; the third keeps its buttons.
+    // Each as its button read, beside its tag: "✓ Yes", "✓ B · ...".
+    expect((await ui.find({ type: 'Text', text: /^✓ Yes$/ }))).toBeDefined()
+    expect((await ui.find({ type: 'Text', text: /^✓ B · \S/ }))).toBeDefined()
+    expect((await ui.find({ type: 'Text', text: /sent:/ }))).toBeUndefined()
+    expect(await ui.find({ key: `${id}#2:yes` })).toBeDefined()
+    expect(await ui.find({ key: `${id}#1:yes` })).toBeUndefined()
+
+    // "Change" brings the buttons back.
+    await ui.press({ key: `${id}#1:again` })
+    expect(await ui.find({ key: `${id}#1:yes` })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
+test('a reply with nothing to answer is left as the engine draws it', async $ => {
+  const ui = await $.ui.mount({
+    ...MESSAGE,
+    surface: 'desktop',
+    props: { text: 'All done. The fix is live.', isFirstOfReply: true },
+  })
+  expect(await ui.find({ type: 'Button' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('right-click a passage: reply quotes it, yes sends at once', async ($, on) => {
+  const sent: string[] = []
+  const filled: string[] = []
+  on('prompt.submit', (_, e) => {
+    sent.push(e.text)
+    return { text: e.text }
+  })
+  on('prompt.fill', (_, e) => {
+    filled.push(e.text)
+    return { isFilled: true, text: e.text, cursor: e.text.length }
+  })
+  const ui = await $.ui.mount({
+    plugin: 'fs-answer-buttons',
+    surface: 'desktop',
+    component: 'ContextMenu',
+    props: { selection: { text: 'Move the reminder to Monday' } },
+  })
+  await ui.press({ key: 'fs-reply' })
+  await ui.press({ key: 'fs-yes' })
+  expect(filled).toEqual(['> Move the reminder to Monday\n'])
+  expect(sent).toEqual(['«Move the reminder to Monday»: yes'])
+  await ui.unmount()
+})
+
+test('a prompt that does not go through leaves the buttons in place', async ($, on) => {
+  on('prompt.submit', () => ({ drop: 'refused in this test' }))
+  const ui = await $.ui.mount({ ...MESSAGE, requestId: 'msg-drop', surface: 'desktop' })
+  await ui.press({ key: 'msg-drop#1:yes' })
+  expect(await ui.find({ key: 'msg-drop#1:yes' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /✓/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+// How agents often write questions with their choices inline.
+const INLINE_NUMBERS = [
+  '**WEB-1542: where should the "Learn more" button sit?**',
+  '1: P7, button top right (recommended) · 2: P6, button under the text · 3: P5, button under the list',
+].join('\n')
+const INLINE_LETTERS = [
+  '**OPS-1544: top up the team account by about 300?**',
+  'A: I top it up (recommended) · B: I pay both now with another card · C: I move both to another card for good',
+].join('\n')
+
+const shown = (text: string) =>
+  findPoints(text).map(p => ({
+    ref: p.ref,
+    isYesNo: p.isYesNo,
+    choices: p.choices.map(c => `${c.label} · ${c.text}${c.isRecommended === true ? ' *' : ''}`),
+  }))
+
+test('choices inline in the question line get one button each', () => {
+  expect(shown('**Which name: 1 `acme-live`, 2 `acme-collab`?**')).toEqual([
+    { ref: 'Q1', isYesNo: false, choices: ['1 · acme-live', '2 · acme-collab'] },
+  ])
+  expect(shown('**Release it: 1 yes, 2 no?**')[0]?.choices).toEqual(['1 · yes', '2 · no'])
+  expect(shown('**Which one: A `alpha` / B "beta" or C gamma?**')[0]?.choices).toEqual([
+    'A · alpha',
+    'B · "beta"',
+    'C · gamma',
+  ])
+})
+
+test('choices on the line under the question, numbers or letters', () => {
+  expect(shown(INLINE_NUMBERS)).toEqual([
+    {
+      ref: 'WEB-1542',
+      isYesNo: false,
+      choices: [
+        '1 · P7, button top right *',
+        '2 · P6, button under the text',
+        '3 · P5, button under the list',
+      ],
+    },
+  ])
+  expect(shown(INLINE_LETTERS)).toEqual([
+    {
+      ref: 'OPS-1544',
+      isYesNo: true,
+      choices: [
+        'A · I top it up *',
+        'B · I pay both now with another card',
+        'C · I move both to another card for good',
+      ],
+    },
+  ])
+  expect(shown('**Which name?**\n1. acme-live\n2. acme-collab')[0]?.choices).toEqual([
+    '1 · acme-live',
+    '2 · acme-collab',
+  ])
+})
+
+test('open questions after a colon lead-in, also German, get no Yes/No', () => {
+  expect(findPoints('**Which name: tell me?**')[0]?.isYesNo).toBe(false)
+  expect(findPoints('**WEB-1542: where should it sit?**')[0]?.isYesNo).toBe(false)
+  expect(findPoints('**Welche Farbe: die alte?**')[0]?.isYesNo).toBe(false)
+  expect(findPoints('**ABC-9: wann soll es raus?**')[0]?.isYesNo).toBe(false)
+})
+
+test('a plain yes/no point and prose with numbers stay as they were', () => {
+  expect(shown('2. Send it today?')).toEqual([{ ref: '2', isYesNo: true, choices: [] }])
+  expect(findPoints('Version 1.88.2 is live since 10:16.')).toEqual([])
+  // Numbered questions below each other stay separate points.
+  expect(findPoints('**Two things?**\n1. Merge it?\n2. Send it?').map(p => p.id)).toEqual(['Q1', '1', '2'])
+})
+
+test('tapping a choice sends it as written; the recommended one is the main button', async ($, on) => {
+  const sent: string[] = []
+  on('prompt.submit', (_, e) => {
+    sent.push(e.text)
+    return { text: e.text }
+  })
+  const text = `**Which name: 1 \`acme-live\`, 2 \`acme-collab\`?**\n\n${INLINE_NUMBERS}\n\n\n${INLINE_LETTERS}`
+  const ui = await $.ui.mount({ ...MESSAGE, requestId: 'msg-c', surface: 'desktop', props: { text, isFirstOfReply: true } })
+  expect(await ui.find({ key: 'msg-c#Q1:yes' })).toBeUndefined()
+  expect((await ui.find({ key: 'msg-c#Q1:1' }))?.text).toBe('1 · acme-live')
+  expect((await ui.find({ key: 'msg-c#Q2:1' }))?.props.variant).toBe('primary')
+  expect((await ui.find({ key: 'msg-c#Q2:2' }))?.props.variant).toBeUndefined()
+  expect(await ui.find({ key: 'msg-c#Q3:yes' })).toBeUndefined()
+  await ui.press({ key: 'msg-c#Q1:2' })
+  await ui.press({ key: 'msg-c#Q3:A' })
+  expect(sent).toEqual([
+    '«Which name: 1 acme-live, 2 acme-collab?»: 2 (acme-collab)',
+    'OPS-1544 «OPS-1544: top up the team account by about 300?»: A (I top it up)',
+  ])
+  await ui.unmount()
+})
+
+test('each row is labelled with the number the reply shows, not its ticket id', () => {
+  const tags = findPoints(
+    ['1. Merge it now?', '2. WEB-212: publish the pricing page today?', '', '**Shall I send the draft?**'].join('\n'),
+  ).map(rowTag)
+  expect(tags).toEqual(['1', '2', ''])
+})

@@ -1,0 +1,5 @@
+{
+  "name": "fs-answer-buttons",
+  "owner": { "name": "Fidelity Studio", "url": "https://fidelitystudio.ch" },
+  "plugins": [{ "name": "fs-answer-buttons", "source": "./" }]
+}
