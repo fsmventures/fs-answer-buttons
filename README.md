@@ -26,13 +26,7 @@ It draws in the terminal, the desktop app, VS Code and the mobile apps.
 
 ## What counts as a question
 
-The mod reads Claude's reply as it is written, so it helps to ask for questions in this shape (for example in your `CLAUDE.md`):
-
-```markdown
-When you ask me something, write each question as a numbered line or a bold line
-ending in "?", with any options on their own lines below it (A., B., C.).
-Mark the option you recommend with "(recommended)".
-```
+The mod reads Claude's reply as it is written, and it tells Claude how to ask so the buttons can read it: each question as a numbered or bold line ending in "?", options on their own lines below, the recommended one marked `(recommended)`. Ask Claude to *show you some answer buttons* to try it.
 
 In detail:
 
@@ -80,7 +74,7 @@ claude plugin uninstall fs-answer-buttons@fs-answer-buttons
 
 ## Privacy
 
-The mod runs inside Claude Code on your machine and sends nothing anywhere. A tap does one thing: it sends your answer as a message in the chat you tapped in. It remembers which questions you answered (up to 300) in that chat's own state.
+The mod runs inside Claude Code on your machine and sends nothing anywhere of its own. It adds one short paragraph to Claude's instructions, the one on how to ask questions, which goes out with your chat like the rest of them. A tap does one thing: it sends your answer as a message in the chat you tapped in. It remembers which questions you answered (up to 300) in that chat's own state.
 
 ## Development
 

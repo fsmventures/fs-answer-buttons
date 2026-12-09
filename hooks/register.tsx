@@ -62,7 +62,34 @@ function sentLabel(answer: string): string {
   return shorten(answer, 48)
 }
 
+// Told to Claude in every session that draws, so its questions come in the
+// shape the buttons read. Without it Claude often asks through its own
+// question box, which has none of these buttons.
+const ASKING = [
+  'This session shows answer buttons under your replies (the fs-answer-buttons plugin).',
+  'When you ask the user something in a reply, write each question as its own numbered line',
+  'ending in "?" ("1. Merge the fix now?") or as a bold line ending in "?"',
+  '("**Shall I send the draft?**"). Put any options on their own lines right below it',
+  '("A. Mountain at dawn", "B. Team photo") and mark the one you recommend with "(recommended)".',
+  'Each question then gets Yes and No, or one button per option, plus Reply, and the buttons stay',
+  'under the reply, so the user can answer several questions at their own pace.',
+  'Ask this way, at the end of your reply, rather than through a question tool, unless you cannot',
+  'go on without the answer. When the user asks to see or test the answer buttons, reply with a',
+  'few such questions.',
+].join(' ')
+
 export const register: Register = on => {
+  on('prompt.compose', async ($, e, next) => {
+    const composed = await next(e)
+    if (e.surfaces.length === 0) return composed
+    return {
+      sections: [
+        ...composed.sections,
+        { id: 'fs-answer-buttons:asking', text: ASKING, scope: 'session' },
+      ],
+    }
+  })
+
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
     const engine = await next(e)
     if (e.props.isSummary === true) return engine
