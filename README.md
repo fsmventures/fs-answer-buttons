@@ -20,13 +20,13 @@ Once answered, each row keeps your answer, with a way to change it:
 - **Buttons stay** under every reply until you answer them, also after newer replies come in, so you can work through a long list at your own pace.
 - **Answered questions stay answered**: the row then reads `✓ Yes` with **Change** beside it, also after you close and resume the chat.
 - **Every row says which question it answers**: the question's number, as the reply shows it. A question without a number shows its own words above its buttons.
-- **Reply like in a messenger** (desktop app): right-click a reply and pick **Reply**. A *Reply to Claude* bar shows above the message box, with ✕ to cancel, and your next message goes out quoting it. No need to select anything first; the menu also lists each question in that reply, and right-clicking a selection gives *Reply to this*, *Yes to this* and *No to this*.
+- **Reply like in a messenger** (desktop app): point at a reply without questions and a quiet **Reply** shows at its bottom right, or right-click any reply and pick **Reply**. A *Reply to Claude* bar shows above the message box, with ✕ to cancel, and your next message goes out quoting it. No need to select anything first; the menu also lists each question in that reply, and right-clicking a selection gives *Reply to this*, *Yes to this* and *No to this*.
 
 It draws in the terminal, the desktop app, VS Code and the mobile apps.
 
 ## What counts as a question
 
-The mod reads Claude's reply as it is written, and it tells Claude how to ask so the buttons can read it: each question as a numbered or bold line ending in "?", options on their own lines below, the recommended one marked `(recommended)`. Ask Claude to *show you some answer buttons* to try it.
+The mod reads Claude's reply as it is written, and it tells Claude how to ask so the buttons can read it: each question as a numbered or bold line ending in "?", options on their own lines below (a blank line between them is fine), the recommended one marked `(recommended)`. Ask Claude to *show you some answer buttons* to try it.
 
 In detail:
 
