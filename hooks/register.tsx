@@ -354,8 +354,12 @@ export const register: Register = on => {
     if (quote === undefined) return engine
     const { Box, Text } = $.ui.resolve(e)
     return (
-      <Box flexDirection="column" alignItems={e.surface === 'terminal' ? 'flex-start' : 'flex-end'}>
-        <Text dimColor>↩ {shorten(quote, 90)}</Text>
+      // Only the ↩ line is pushed right; the bubble keeps the full width the
+      // app gives it (aligning the column squeezed it to its narrowest).
+      <Box flexDirection="column">
+        <Box flexDirection="row" justifyContent={e.surface === 'terminal' ? 'flex-start' : 'flex-end'}>
+          <Text dimColor>↩ {shorten(quote, 90)}</Text>
+        </Box>
         {engine}
       </Box>
     )
