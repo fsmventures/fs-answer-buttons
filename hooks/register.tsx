@@ -13,11 +13,18 @@ const answered = atom(
 )
 const KEEP = 300
 
+// The passage the next message replies to, shown above the message box like
+// a messenger's reply bar until the message goes out or ✕ clears it.
+const replyTo = atom({ plugin: 'fs-answer-buttons', key: 'replyTo' } as const, null)
+
+// Prompts the person wrote, not ones a plugin, task or peer sent.
+const BY_PERSON = new Set(['composer', 'bridge', 'sdk'])
+
 // Taps whose message is still on its way, so a double tap sends once.
 const pending = new Set<string>()
 
-// The first lines of recent replies, for the right-click menu's "Reply to
-// this" when nothing is selected. Lost on a reload, which is fine.
+// Recent replies by id, for the right-click menu on a reply with nothing
+// selected. Lost on a reload; the replies on screen fill it again.
 const recent = new Map<string, string>()
 function remember(id: string, text: string) {
   recent.delete(id)
@@ -25,9 +32,10 @@ function remember(id: string, text: string) {
   if (recent.size > 200) recent.delete(recent.keys().next().value as string)
 }
 
-function firstLine(text: string): string {
-  const line = text.split('\n').find(l => l.trim() !== '') ?? ''
-  return shorten(line.replace(/^#+\s*/, ''), 90)
+// The start of a reply, enough for Claude to know which one is meant.
+function opening(text: string): string {
+  const para = text.split(/\n\s*\n/).find(p => p.trim() !== '') ?? ''
+  return shorten(para.replace(/^#+\s*/gm, ''), 200)
 }
 
 function quoteBlock(text: string): string {
@@ -219,14 +227,16 @@ export const register: Register = on => {
     )
   })
 
-  // Desktop only: right-click a passage to reply to it, or answer yes or no;
-  // right-click a reply with nothing selected to quote its first line.
+  // Desktop only. Right-click a reply: Reply puts it in the reply bar, and
+  // each question in it gets a row of its own, so nothing needs selecting.
+  // Right-click a selection: Reply puts that passage in the bar; Yes and No
+  // answer it at once.
   on('ui.render', { component: 'ContextMenu' }, ($, e, next) => {
     if (e.props.link !== undefined || e.props.code !== undefined) return next(e)
     const selected = e.props.selection?.text?.trim() ?? ''
     const row = e.props.row
     const whole = row?.component === 'AssistantMessage' ? recent.get(row.requestId) : undefined
-    const quote = selected !== '' ? selected : whole !== undefined ? firstLine(whole) : ''
+    const quote = selected !== '' ? selected : whole !== undefined ? opening(whole) : ''
     if (quote === '') return next(e)
 
     const { Box, Button, Text } = $.ui.resolve(e)
@@ -236,12 +246,26 @@ export const register: Register = on => {
         asUser: true,
         consent: `Picked "${word}" for a selected passage from the menu`,
       })
+    const questions = selected === '' && whole !== undefined ? findPoints(whole).slice(0, 6) : []
 
     return (
       <Box flexDirection="column">
-        <Button key="fs-reply" onPress={() => $.prompt.fill({ text: quoteBlock(quote), mode: 'insert' })}>
-          Reply to this <Text dimColor>Quotes it in the message box</Text>
+        <Button key="fs-reply" onPress={() => update($, replyTo, () => quote)}>
+          {selected !== '' ? 'Reply to this' : 'Reply'}{' '}
+          <Text dimColor>Shows it above the message box</Text>
         </Button>
+        {questions.map(point => {
+          const tag = rowTag(point)
+          return (
+            <Button
+              key={`fs-q:${point.id}`}
+              onPress={() => $.prompt.fill({ text: replyDraft(point), mode: 'replace' })}
+            >
+              {tag === '' ? 'Reply to the question' : `Reply to ${tag}`}{' '}
+              <Text dimColor>{shorten(point.quote, 60)}</Text>
+            </Button>
+          )
+        })}
         {selected !== '' && (
           <Button key="fs-yes" onPress={() => answer('yes')}>
             Yes to this <Text dimColor>Sends at once</Text>
@@ -254,5 +278,29 @@ export const register: Register = on => {
         )}
       </Box>
     )
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    const quote = await read($, replyTo)
+    if (quote === null || e.props.hasSurvey) return next(e)
+    const { Box, Button, Text } = $.ui.resolve(e)
+    return (
+      <Box flexDirection="row" alignItems="center" columnGap="sm">
+        <Text bold>Reply to Claude</Text>
+        <Text dimColor>{shorten(quote, 80)}</Text>
+        <Button key="fs-unreply" plain dimColor onPress={() => update($, replyTo, () => null)}>
+          ✕
+        </Button>
+      </Box>
+    )
+  })
+
+  // The next message the person sends carries the passage as a quote.
+  on('prompt.submit', async ($, e, next) => {
+    if (e.command !== undefined || e.isMeta === true || !BY_PERSON.has(e.origin.kind)) return next(e)
+    const quote = await read($, replyTo)
+    if (quote === null) return next(e)
+    await update($, replyTo, () => null)
+    return next({ ...e, text: `${quoteBlock(quote)}\n${e.text}` })
   })
 }

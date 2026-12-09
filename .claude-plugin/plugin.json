@@ -1,7 +1,7 @@
 {
   "name": "fs-answer-buttons",
-  "version": "1.1.0",
-  "description": "Answer buttons under Claude's replies: one tap answers a numbered or bold question or picks option A, B or C. In the desktop app, right-click a passage to reply to it.",
+  "version": "1.2.0",
+  "description": "Answer buttons under Claude's replies: one tap answers a numbered or bold question or picks option A, B or C. In the desktop app, right-click a reply to reply to it, like in a messenger.",
   "author": { "name": "Fidelity Studio", "url": "https://fidelitystudio.ch" },
   "homepage": "https://github.com/fsmventures/fs-answer-buttons",
   "repository": "https://github.com/fsmventures/fs-answer-buttons",

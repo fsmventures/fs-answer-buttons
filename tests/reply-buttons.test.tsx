@@ -109,28 +109,60 @@ test('a reply with nothing to answer is left as the engine draws it', async $ =>
   await ui.unmount()
 })
 
-test('right-click a passage: reply quotes it, yes sends at once', async ($, on) => {
+test('right-click a passage: reply puts it in the reply bar, yes sends at once', async ($, on) => {
   const sent: string[] = []
-  const filled: string[] = []
   on('prompt.submit', (_, e) => {
     sent.push(e.text)
     return { text: e.text }
   })
-  on('prompt.fill', (_, e) => {
-    filled.push(e.text)
-    return { isFilled: true, text: e.text, cursor: e.text.length }
-  })
-  const ui = await $.ui.mount({
+  const menu = await $.ui.mount({
     plugin: 'fs-answer-buttons',
     surface: 'desktop',
     component: 'ContextMenu',
     props: { selection: { text: 'Move the reminder to Monday' } },
   })
-  await ui.press({ key: 'fs-reply' })
-  await ui.press({ key: 'fs-yes' })
-  expect(filled).toEqual(['> Move the reminder to Monday\n'])
+  await menu.press({ key: 'fs-yes' })
   expect(sent).toEqual(['«Move the reminder to Monday»: yes'])
-  await ui.unmount()
+  await menu.press({ key: 'fs-reply' })
+  await menu.unmount()
+
+  const bar = await $.ui.mount({
+    plugin: 'fs-answer-buttons',
+    surface: 'desktop',
+    component: 'AbovePrompt',
+    // Only what the bar reads; the rest of the band's props do not matter here.
+    props: { hasSurvey: false, isCollapsed: false, isWorking: false } as never,
+  })
+  expect(await bar.find({ type: 'Text', text: 'Reply to Claude' })).toBeDefined()
+  expect(await bar.find({ type: 'Text', text: 'Move the reminder to Monday' })).toBeDefined()
+  await bar.unmount()
+
+  // The next message the person sends carries the passage, and the bar clears.
+  await $.prompt.submit({ text: 'Make it Tuesday', origin: { kind: 'composer' } } as never)
+  expect(sent[1]).toBe('> Move the reminder to Monday\n\nMake it Tuesday')
+  await $.prompt.submit({ text: 'Thanks', origin: { kind: 'composer' } } as never)
+  expect(sent[2]).toBe('Thanks')
+})
+
+test('right-click a reply with nothing selected: reply to it, or to one of its questions', async ($, on) => {
+  const filled: string[] = []
+  on('prompt.fill', (_, e) => {
+    filled.push(e.text)
+    return { isFilled: true, text: e.text, cursor: e.text.length }
+  })
+  const reply = await $.ui.mount({ ...MESSAGE, requestId: 'msg-menu', surface: 'desktop' })
+  const menu = await $.ui.mount({
+    plugin: 'fs-answer-buttons',
+    surface: 'desktop',
+    component: 'ContextMenu',
+    props: { row: { component: 'AssistantMessage', requestId: 'msg-menu' } },
+  })
+  expect(await menu.find({ key: 'fs-reply' })).toBeDefined()
+  expect(await menu.find({ key: 'fs-yes' })).toBeUndefined()
+  await menu.press({ key: 'fs-q:2' })
+  expect(filled[0]).toMatch(/^2 «/)
+  await menu.unmount()
+  await reply.unmount()
 })
 
 test('a prompt that does not go through leaves the buttons in place', async ($, on) => {

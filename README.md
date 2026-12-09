@@ -20,7 +20,7 @@ Once answered, each row keeps your answer, with a way to change it:
 - **Buttons stay** under every reply until you answer them, also after newer replies come in, so you can work through a long list at your own pace.
 - **Answered questions stay answered**: the row then reads `✓ Yes` with **Change** beside it, also after you close and resume the chat.
 - **Every row says which question it answers**: the question's number, as the reply shows it. A question without a number shows its own words above its buttons.
-- **Right-click** selected text in the desktop app for *Reply to this*, *Yes to this* and *No to this*.
+- **Reply like in a messenger** (desktop app): right-click a reply and pick **Reply**. A *Reply to Claude* bar shows above the message box, with ✕ to cancel, and your next message goes out quoting it. No need to select anything first; the menu also lists each question in that reply, and right-clicking a selection gives *Reply to this*, *Yes to this* and *No to this*.
 
 It draws in the terminal, the desktop app, VS Code and the mobile apps.
 
