@@ -119,13 +119,13 @@ export const register: Register = on => {
 
     const { Box, Button, Text } = $.ui.resolve(e)
     // Desktop: a quiet ↩ that shows while the pointer is over a reply without
-    // question buttons (those have their own Reply). It sits in the margin
-    // right of the text, level with the last line, laid over so nothing moves
-    // and clear of the words. It puts the reply in the reply bar, as Reply in
+    // question buttons (those have their own Reply). It sits at the bottom
+    // right of the reply, laid over so nothing moves; one glyph, so it rarely
+    // touches the words. (Past the right edge the app clips it away.) It puts the reply in the reply bar, as Reply in
     // the right-click menu does. (The app's own icon row under a reply takes
     // no additions from a mod.)
     const hoverReply = isDesktop && points.length === 0 && (
-      <Box display="none" hover={{ display: 'flex' }} position="absolute" right={-4} bottom={0}>
+      <Box display="none" hover={{ display: 'flex' }} position="absolute" right={0} bottom={0}>
         <Button
           key={`${e.requestId}:reply-all`}
           plain
