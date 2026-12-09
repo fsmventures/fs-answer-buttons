@@ -145,6 +145,23 @@ test('right-click a passage: reply puts it in the reply bar, yes sends at once',
   expect(sent[1]).toBe('> Move the reminder to Monday\n\nMake it Tuesday')
   await $.prompt.submit({ text: 'Thanks', origin: { kind: 'composer' } } as never)
   expect(sent[2]).toBe('Thanks')
+
+  // The sent bubble shows what it replied to; the other one does not.
+  const shows = async (text: string) => {
+    const row = await $.ui.mount({
+      plugin: 'fs-answer-buttons',
+      surface: 'desktop',
+      component: 'UserMessage',
+      props: { text, origin: { kind: 'composer' }, isExpanded: true } as never,
+    })
+    const found = await row.find({ type: 'Text', text: /^↩/ })
+    await row.unmount()
+    return found !== undefined
+  }
+  expect(await shows('Make it Tuesday')).toBe(true)
+  expect(await shows('Thanks')).toBe(false)
+  // Drawn from the sent text (a queued message): the app shows the quote itself.
+  expect(await shows('> Move the reminder to Monday\n\nMake it Tuesday')).toBe(false)
 })
 
 test('right-click a reply with nothing selected: reply to it, or to one of its questions', async ($, on) => {
