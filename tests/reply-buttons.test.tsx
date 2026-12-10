@@ -341,3 +341,57 @@ test('desktop: every reply has a Reply that shows on hover; the terminal has non
   expect(await bar.find({ type: 'Text', text: 'All done. The fix is live.' })).toBeDefined()
   await bar.unmount()
 })
+
+// The caption above a row repeated the whole line, choices and all, cut off
+// mid-choice. It is the question alone now.
+const TWO = [
+  '**Set the build cache limit to 10,000 entries on all three machines: 1 yes (recommended), 2 not now?**',
+  '',
+  '**Also keep only your own 110 templates, the rest through the shared folder: 1 yes (recommended), 2 no, keep all 439 with 28 tags each?**',
+].join('\n')
+
+test('the caption is the question alone, in every shape the parser reads', () => {
+  const captions = (text: string) => findPoints(text).map(p => p.question)
+  expect(captions(TWO)).toEqual([
+    'Set the build cache limit to 10,000 entries on all three machines',
+    'Also keep only your own 110 templates, the rest through the shared folder',
+  ])
+  expect(captions('2. Send it: 1 today, 2 Monday?')).toEqual(['Send it'])
+  expect(captions(INLINE_LETTERS)).toEqual(['OPS-1544: top up the team account by about 300?'])
+  expect(captions('**Which name?**\n1. acme-live\n2. acme-collab')).toEqual(['Which name?'])
+  expect(captions('**ABC-614: which kit: A starter, B full (recommended)?**')).toEqual(['ABC-614: which kit'])
+  expect(captions('**Soll ich es senden: 1 ja (empfohlen), 2 nein?**')).toEqual(['Soll ich es senden'])
+  expect(captions('**Merge it now (recommended)?**')).toEqual(['Merge it now?'])
+  expect(captions('**Shall I send the draft?**')).toEqual(['Shall I send the draft?'])
+})
+
+test('the caption shows only the question; the buttons and the answer stay as they were', async ($, on) => {
+  const sent: string[] = []
+  on('prompt.submit', (_, e) => {
+    sent.push(e.text)
+    return { text: e.text }
+  })
+  const ui = await $.ui.mount({ ...MESSAGE, requestId: 'msg-x', surface: 'desktop', props: { text: TWO, isFirstOfReply: true } })
+  const texts = (await ui.findAll({ type: 'Text' })).map(t => t.text)
+  expect(texts).toContain('Set the build cache limit to 10,000 entries on all three machines')
+  expect(texts).toContain('Also keep only your own 110 templates, the rest through the shared folder')
+  expect(texts.some(t => /1 yes|…/.test(t ?? ''))).toBe(false)
+  expect((await ui.find({ key: 'msg-x#Q1:1' }))?.text).toBe('1 · yes')
+  expect((await ui.find({ key: 'msg-x#Q1:1' }))?.props.variant).toBe('primary')
+  expect((await ui.find({ key: 'msg-x#Q1:2' }))?.text).toBe('2 · not now')
+  // What a tap sends is unchanged: the same quote as before.
+  await ui.press({ key: 'msg-x#Q1:1' })
+  expect(sent[0]).toMatch(/^«Set the build cache limit to 10,000 entries on all three machines: 1 yes .*»: 1 \(yes\)$/)
+  await ui.unmount()
+
+  // One question alone: the line right above already says it, so no caption.
+  const one = await $.ui.mount({
+    ...MESSAGE,
+    requestId: 'msg-one',
+    surface: 'desktop',
+    props: { text: TWO.split('\n')[0] ?? '', isFirstOfReply: true },
+  })
+  expect(await one.find({ type: 'Text', text: /build cache/ })).toBeUndefined()
+  expect(await one.find({ key: 'msg-one#Q1:1' })).toBeDefined()
+  await one.unmount()
+})

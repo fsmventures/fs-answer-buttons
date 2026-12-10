@@ -227,13 +227,16 @@ export const register: Register = on => {
         </Box>
       )
       // A question without a number, among several, shows its own words above
-      // its buttons, so every row says which question it answers.
+      // its buttons, so every row says which question it answers: the question
+      // alone (its choices are the buttons), wrapped to two lines at most.
       if (tag === '' && points.length > 1) {
         return (
           <Box key={key} flexDirection="row" columnGap="sm">
             {tagBox}
             <Box flexDirection="column" flexShrink={1} gap="xs">
-              <Text dimColor>{point.quote}</Text>
+              <Text dimColor maxLines={2}>
+                {point.question}
+              </Text>
               <Box flexDirection="row" flexWrap="wrap" alignItems="center" gap="sm">
                 {content}
               </Box>

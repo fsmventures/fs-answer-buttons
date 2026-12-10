@@ -18,6 +18,9 @@ export type Point = {
   id: string
   ref: string
   quote: string
+  // The question alone, for the caption above its row: without the choices
+  // written inline after its colon and without "(recommended)".
+  question: string
   choices: Choice[]
   // False for "which/what/how ...?" and "this or that?": no Yes/No for those.
   isYesNo: boolean
@@ -91,9 +94,15 @@ function choice(label: string, raw: string): Choice {
 // The first must open the line or follow a colon; the rest must follow a
 // separator in order (2 after 1, B after A). Fewer than two is no list.
 export function inlineChoices(line: string): Choice[] {
-  const t = plain(line)
+  return inlineList(plain(line)).choices
+}
+
+// The list and where it starts in the plain line: at the colon before its
+// first choice, or 0 when the line is the list.
+function inlineList(t: string): { choices: Choice[]; at: number } {
+  const none = { choices: [], at: t.length }
   const first = /(?:^|:\s+)(?:\*\*)?([1A])(?:\*\*)?(?:[.):]\s*|\s+)(?=\S)/.exec(t)
-  if (first === null) return []
+  if (first === null) return none
   const isDigit = first[1] === '1'
   const labels: string[] = [first[1] as string]
   const starts: number[] = [first.index + first[0].length]
@@ -113,9 +122,20 @@ export function inlineChoices(line: string): Choice[] {
     labels.push(next)
     starts.push(m.index + m[0].length)
   }
-  if (labels.length < 2) return []
+  if (labels.length < 2) return none
   ends.push(t.length)
-  return labels.map((label, i) => choice(label, t.slice(starts[i], ends[i])))
+  return { choices: labels.map((label, i) => choice(label, t.slice(starts[i], ends[i]))), at: first.index }
+}
+
+// "Set the limit: 1 yes (recommended), 2 not now?" -> "Set the limit".
+// A line that is all choices keeps its words.
+export function questionOf(body: string): string {
+  const t = plain(body)
+  const asked = t
+    .slice(0, inlineList(t).at)
+    .replace(new RegExp(RECOMMENDED.source, 'gi'), '')
+    .replace(/[\s:]+$/, '')
+  return asked === '' ? t : asked
 }
 
 export function shorten(text: string, max: number): string {
@@ -194,6 +214,7 @@ export function findPoints(markdown: string): Point[] {
         id,
         ref: BOARD_ID.exec(body)?.[1] ?? id,
         quote: shorten(body, 90),
+        question: questionOf(body),
         choices: inlineChoices(body),
         isYesNo: isYesNo(body),
         isNumbered: numbered !== null,
