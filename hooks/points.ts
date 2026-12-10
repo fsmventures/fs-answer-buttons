@@ -2,7 +2,8 @@
 //
 // The convention it reads (how chats commonly write questions):
 // - a numbered line that asks ("2. Send the draft today?"),
-// - a question on its own bold line ("**Shall I send it?**"), also in a quote,
+// - a question on its own bold line ("**Shall I send it?**"); never one in a
+//   quote, code block or table, which is text for someone else,
 // - either one followed, at most one blank line later, by lettered options on
 //   their own lines ("A. Starter trio", "**B** Leave it", "- C: later"), or
 //   numbered ones under a question that has no number of its own ("1. x"),
@@ -28,7 +29,10 @@ export type Point = {
 
 type Open = Point & { isNumbered: boolean }
 
-const QUOTE_PREFIX = /^\s*(?:>\s?)+/
+// Quoted text and tables are drafts or material for someone else, never a
+// question to the reader.
+const QUOTED_LINE = /^\s*>/
+const TABLE_LINE = /^\s*\|/
 const NUMBERED = /^\s*(?:[-*]\s+)?(?:\*\*)?(\d{1,2})[.)](?:\*\*)?\s+(.+)$/
 const BOLD_LINE = /^\s*\*\*(.+?)\*\*\s*$/
 // The letter needs a mark of its own: "A.", "A)", "A:", "A -", "**A**", `A`.
@@ -73,10 +77,13 @@ function asks(text: string): boolean {
 }
 
 // "Which name: ..." and "ABC-614: which kit ...?" are both open: the open word
-// may stand before the colon lead-in or right after it.
-function isYesNo(text: string): boolean {
+// may stand before the colon lead-in or right after it. Only the sentence that
+// asks counts: "The law lists bodies (Art. 153c). Which basis ..., and can
+// they confirm it?" opens with "Which", so it is open, compound or not.
+export function isYesNo(text: string): boolean {
   const t = unquoted(text).replace(/^\d+[.)]\s*/, '')
-  const asked = t.slice(0, t.indexOf('?') + 1)
+  const upTo = t.slice(0, t.indexOf('?') + 1)
+  const asked = upTo.split(/[.!]\s+(?=[A-ZÄÖÜ«"„(])/).pop() ?? upTo
   const lead = asked.replace(/^.*?:\s+(?=\S)/, '')
   const isOpen = OPEN_WORDS.test(asked) || OPEN_WORDS.test(lead)
   return !isOpen && !/\s(?:or|oder)\s/i.test(asked)
@@ -168,7 +175,10 @@ export function findPoints(markdown: string): Point[] {
   let unnumbered = 0
 
   const close = () => {
-    if (open !== undefined) {
+    // A row needs something to tap: written choices, or Yes / No for a
+    // closed question. An open question without choices is answered by
+    // typing, so a list of them (a report's open points) draws nothing.
+    if (open !== undefined && (open.choices.length > 0 || open.isYesNo)) {
       const { isNumbered: _n, ...point } = open
       points.push(point)
     }
@@ -182,7 +192,12 @@ export function findPoints(markdown: string): Point[] {
       continue
     }
     if (inFence) continue
-    const line = raw.replace(QUOTE_PREFIX, '')
+    if (QUOTED_LINE.test(raw) || TABLE_LINE.test(raw)) {
+      close()
+      blanks = 0
+      continue
+    }
+    const line = raw
 
     if (line.trim() === '') {
       blanks += 1

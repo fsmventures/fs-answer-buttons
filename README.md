@@ -31,12 +31,12 @@ The mod reads Claude's reply as it is written, and it tells Claude how to ask so
 In detail:
 
 - a numbered line that asks: `2. Send the draft today?`
-- a question on its own bold line: `**Shall I send Lena the draft?**`, also inside a quote
+- a question on its own bold line: `**Shall I send Lena the draft?**`
 - options on the lines below: `A. Mountain at dawn`, `**B** Team photo`, `- C: later`, or `1.` `2.` `3.` under a question without a number of its own
 - options in one line: `Which name: 1 acme-live, 2 acme-collab?` or, on the next line, `A: Send it · B: Wait`
 - a ticket id in the question (`WEB-212`) goes out with the answer, so Claude knows which ticket you mean
 
-Open questions (*which*, *what*, *how* … and *this or that?*) get no Yes and No, only Reply. Code blocks are left alone. English and German questions are both understood.
+Open questions (*which*, *what*, *how* … and *this or that?*) get no Yes and No; without written options they get no row at all, since you answer them by typing. Quotes, code blocks and tables are left alone: they hold drafts and material for someone else. English and German questions are both understood.
 
 ## Install
 

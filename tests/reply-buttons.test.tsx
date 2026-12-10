@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { buttonText, findPoints, rowTag } from '../hooks/points'
+import { buttonText, findPoints, isYesNo, rowTag } from '../hooks/points'
 
 const REPLY = [
   '**Three things need you**',
@@ -45,9 +45,10 @@ test('the reviewer cases: sentences, far options, open questions, repeats', () =
   const far = findPoints('**Shall I merge it?**\n\nIt is green.\n\n## Appendix\nA. one\nB. two')
   expect(far[0]?.choices).toEqual([])
 
-  expect(findPoints('**Which one?**')[0]?.isYesNo).toBe(false)
-  expect(findPoints('**Merge now or wait for Monday?**')[0]?.isYesNo).toBe(false)
-  expect(findPoints('> **Shall I send it?**').length).toBe(1)
+  expect(isYesNo('**Which one?**')).toBe(false)
+  expect(isYesNo('**Merge now or wait for Monday?**')).toBe(false)
+  // Quoted text is a draft for someone else: no buttons.
+  expect(findPoints('> **Shall I send it?**').length).toBe(0)
 
   const loose = findPoints('**Which route?**\n\n1. Spare account (my pick): slow.\n\n2. Main account: fast.\n\n3. Queue: 17 days.')
   expect(loose[0]?.choices.map(c => c.label)).toEqual(['1', '2', '3'])
@@ -280,10 +281,10 @@ test('choices on the line under the question, numbers or letters', () => {
 })
 
 test('open questions after a colon lead-in, also German, get no Yes/No', () => {
-  expect(findPoints('**Which name: tell me?**')[0]?.isYesNo).toBe(false)
-  expect(findPoints('**WEB-1542: where should it sit?**')[0]?.isYesNo).toBe(false)
-  expect(findPoints('**Welche Farbe: die alte?**')[0]?.isYesNo).toBe(false)
-  expect(findPoints('**ABC-9: wann soll es raus?**')[0]?.isYesNo).toBe(false)
+  expect(isYesNo('**Which name: tell me?**')).toBe(false)
+  expect(isYesNo('**WEB-1542: where should it sit?**')).toBe(false)
+  expect(isYesNo('**Welche Farbe: die alte?**')).toBe(false)
+  expect(isYesNo('**ABC-9: wann soll es raus?**')).toBe(false)
 })
 
 test('a plain yes/no point and prose with numbers stay as they were', () => {
@@ -434,4 +435,67 @@ test('a long choice shows its label before the colon, else a cut at a word', asy
   expect(buttonText(de[0]?.choices[0]?.text ?? '')).toBe('Ja, löschen')
   // A label of one short word says too little: cut at a word instead.
   expect(buttonText('Yes: about 123 GB gone, the 1.2 TB queue dropped, archive 78 GB')).toBe('Yes: about 123 GB gone, the 1.2 TB…')
+})
+
+// A reply that lists open points for someone else, then a draft e-mail with
+// the same questions in a quote block. Nothing in it asks the reader.
+const CONTENT = [
+  'The supplier should answer four things before we order.',
+  '',
+  '1. **Delivery terms:** the contract names only the warehouse (clause 7.2), and our shop is not on that list. Which address do they deliver to, and can they confirm that in writing?',
+  '2. **Pallets or boxes:** may they deliver on pallets, or should it come in boxes?',
+  '3. **Missing parts** (out of stock or discontinued): what do they send instead, and do they still charge for it?',
+  '4. **Price change on 1 July:** does the order date or the delivery date decide the price?',
+  '',
+  'A draft you could send as it is:',
+  '',
+  '> **Subject:** Order 590 – four questions',
+  '>',
+  '> Hello',
+  '>',
+  '> 1. Which address do you deliver to? Can you confirm that in writing?',
+  '> 2. May you deliver on pallets, or should it come in boxes?',
+  '> 3. What do you send for missing parts? Do you still charge for them?',
+  '> 4. Does the order date or the delivery date decide the price?',
+  '>',
+  '> Kind regards',
+  '',
+  'Their answer to question 1 decides where we store the stock.',
+].join('\n')
+
+test('a list of open points and a quoted draft draw no rows at all', async $ => {
+  expect(findPoints(CONTENT)).toEqual([])
+  const ui = await $.ui.mount({ ...MESSAGE, requestId: 'msg-c2', surface: 'desktop', props: { text: CONTENT, isFirstOfReply: true } })
+  // Only the hover ↩ for the whole reply, as under any reply without questions.
+  expect((await ui.findAll({ type: 'Button' })).map(b => b.props.key)).toEqual(['msg-c2:reply-all'])
+  await ui.unmount()
+})
+
+test('real questions keep their rows; open questions without choices get none', () => {
+  const three = [
+    'Three things before Friday.',
+    '',
+    '1. Which photo goes on the start page?',
+    '   A. Mountain at dawn (recommended)',
+    '   B. Team photo',
+    '2. Which colour for the button?',
+    '   A. Green',
+    '   B. Black',
+    '3. Who signs the offer?',
+    '   A. You',
+    '   B. Me',
+  ].join('\n')
+  expect(findPoints(three).map(p => `${p.id}:${p.choices.map(c => c.label).join('')}`)).toEqual(['1:AB', '2:AB', '3:AB'])
+
+  const closed = 'The fix is green and reviewed.\n\n**Shall I release it today?**'
+  expect(findPoints(closed).map(p => [p.id, p.isYesNo])).toEqual([['Q1', true]])
+
+  const open = [
+    'Before I write the offer I need three things from you:',
+    '',
+    '1. Which budget did they name on the phone?',
+    '2. When do they want to go live?',
+    '3. Who is their contact for the content?',
+  ].join('\n')
+  expect(findPoints(open)).toEqual([])
 })
