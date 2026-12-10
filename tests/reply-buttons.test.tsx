@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { findPoints, rowTag } from '../hooks/points'
+import { buttonText, findPoints, rowTag } from '../hooks/points'
 
 const REPLY = [
   '**Three things need you**',
@@ -394,4 +394,44 @@ test('the caption shows only the question; the buttons and the answer stay as th
   expect(await one.find({ type: 'Text', text: /build cache/ })).toBeUndefined()
   expect(await one.find({ key: 'msg-one#Q1:1' })).toBeDefined()
   await one.unmount()
+})
+
+// 10 Dec: long choices were cut mid-phrase at 40 characters. A choice written
+// "label: what it changes" shows its label; others are cut at a word.
+const LONG = [
+  '**Stop saving the queue?**',
+  'A. Yes, and delete (recommended): about 123 GB gone, the 1.2 TB queue dropped, archive about 78 GB.',
+  'B. Yes, but keep every file already saved: the queue is dropped, the archive stays at 201 GB.',
+  'C. No, keep saving as now: it grows by about 1.3 GB a day.',
+].join('\n')
+
+test('a long choice shows its label before the colon, else a cut at a word', async ($, on) => {
+  const sent: string[] = []
+  on('prompt.submit', (_, e) => {
+    sent.push(e.text)
+    return { text: e.text }
+  })
+  const ui = await $.ui.mount({ ...MESSAGE, requestId: 'msg-l', surface: 'desktop', props: { text: LONG, isFirstOfReply: true } })
+  expect((await ui.find({ key: 'msg-l#Q1:A' }))?.text).toBe('A · Yes, and delete')
+  expect((await ui.find({ key: 'msg-l#Q1:A' }))?.props.variant).toBe('primary')
+  expect((await ui.find({ key: 'msg-l#Q1:B' }))?.text).toBe('B · Yes, but keep every file already saved')
+  expect((await ui.find({ key: 'msg-l#Q1:C' }))?.text).toBe('C · No, keep saving as now')
+  // The answer still carries the whole choice.
+  await ui.press({ key: 'msg-l#Q1:C' })
+  expect(sent).toEqual(['«Stop saving the queue?»: C (No, keep saving as now: it grows by about 1.3 GB a day)'])
+  expect(await ui.find({ type: 'Text', text: '✓ C · No, keep saving as now' })).toBeDefined()
+  await ui.unmount()
+
+  // A short choice with a colon fits whole, as before.
+  expect(buttonText('Main account: fast')).toBe('Main account: fast')
+  // A long one without a colon is cut at a word, never mid-word.
+  expect(buttonText('Move both cards to the other account for good and close the old one')).toBe(
+    'Move both cards to the other account…',
+  )
+  // German, with the mark taken off first.
+  const de = findPoints('**Archiv löschen?**\nA. Ja, löschen (empfohlen): etwa 123 GB frei, die Warteschlange fällt weg.')
+  expect(de[0]?.choices[0]?.isRecommended).toBe(true)
+  expect(buttonText(de[0]?.choices[0]?.text ?? '')).toBe('Ja, löschen')
+  // A label of one short word says too little: cut at a word instead.
+  expect(buttonText('Yes: about 123 GB gone, the 1.2 TB queue dropped, archive 78 GB')).toBe('Yes: about 123 GB gone, the 1.2 TB…')
 })

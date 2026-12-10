@@ -143,6 +143,23 @@ export function shorten(text: string, max: number): string {
   return t.length <= max ? t : `${t.slice(0, max - 1).trimEnd()}…`
 }
 
+// A choice's button text, at most `max` characters. A longer choice written
+// as "label: what it changes" shows its label ("Yes, and delete"), when the
+// label fits and says something (two words or six characters); else it is
+// cut at a word, never mid-word. The answer still sends the whole choice.
+export const BUTTON_MAX = 40
+export function buttonText(text: string, max = BUTTON_MAX): string {
+  const t = plain(text)
+  if (t.length <= max) return t
+  const colon = t.indexOf(':')
+  const head = colon > 0 ? t.slice(0, colon).trim() : ''
+  if (head !== '' && head.length <= max && (/\s/.test(head) || head.length >= 6)) return head
+  const cut = t.slice(0, max - 1)
+  const space = cut.lastIndexOf(' ')
+  const words = (space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:·/–—-]+$/, '')
+  return `${words}…`
+}
+
 export function findPoints(markdown: string): Point[] {
   const points: Point[] = []
   let inFence = false

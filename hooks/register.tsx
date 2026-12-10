@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import { answerText, findPoints, replyDraft, rowTag, shorten } from './points'
+import { answerText, buttonText, findPoints, replyDraft, rowTag, shorten } from './points'
 import type { Point } from './points'
 
 // What was tapped, by `<message id>#<point id>`, so a redraw shows the answer
@@ -58,7 +58,7 @@ function picksFor(point: Point): Pick[] {
   if (point.choices.length > 0) {
     return point.choices.map(c => ({
       key: c.label,
-      label: `${c.label} · ${shorten(c.text, 40)}`,
+      label: `${c.label} · ${buttonText(c.text)}`,
       answer: `${c.label} (${c.text})`,
       isMain: c.isRecommended === true,
     }))
@@ -76,7 +76,7 @@ function sentLabel(answer: string): string {
   if (answer === 'yes') return 'Yes'
   if (answer === 'no') return 'No'
   const choice = /^([A-Z]|\d{1,2}) \(([\s\S]*)\)$/.exec(answer)
-  if (choice !== null) return `${choice[1]} · ${shorten(choice[2] ?? '', 40)}`
+  if (choice !== null) return `${choice[1]} · ${buttonText(choice[2] ?? '')}`
   return shorten(answer, 48)
 }
 
@@ -89,6 +89,9 @@ const ASKING = [
   'ending in "?" ("1. Merge the fix now?") or as a bold line ending in "?"',
   '("**Shall I send the draft?**"). Put any options on their own lines right below it',
   '("A. Mountain at dawn", "B. Team photo") and mark the one you recommend with "(recommended)".',
+  'Open each option with a short label of at most 40 characters that stands alone as the answer,',
+  'then a colon and what it changes ("A. Yes, and delete: about 123 GB gone"): the button shows',
+  'only the label, and a longer label is cut.',
   'Each question then gets Yes and No, or one button per option, plus Reply, and the buttons stay',
   'under the reply, so the user can answer several questions at their own pace.',
   'Ask this way, at the end of your reply, rather than through a question tool, unless you cannot',
