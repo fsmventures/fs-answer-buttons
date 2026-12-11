@@ -1,10 +1,10 @@
 {
-  "name": "fs-answer-buttons",
+  "name": "answer-buttons",
   "version": "1.4.0",
   "description": "Answer buttons under Claude's replies: one tap answers a numbered or bold question or picks option A, B or C. In the desktop app, right-click a reply to reply to it, like in a messenger.",
-  "author": { "name": "Fidelity Studio", "url": "https://fidelitystudio.ch" },
-  "homepage": "https://github.com/fsmventures/fs-answer-buttons",
-  "repository": "https://github.com/fsmventures/fs-answer-buttons",
+  "author": { "name": "Markus Müller", "url": "https://github.com/markussmueller" },
+  "homepage": "https://github.com/markussmueller/claude-answer-buttons",
+  "repository": "https://github.com/markussmueller/claude-answer-buttons",
   "license": "MIT",
   "keywords": ["buttons", "replies", "questions", "mod"],
   "types": "./types/index.d.ts"

@@ -16,7 +16,7 @@ const REPLY = [
 ].join('\n')
 
 const MESSAGE = {
-  plugin: 'fs-answer-buttons',
+  plugin: 'answer-buttons',
   component: 'AssistantMessage',
   requestId: 'msg-1',
   props: { text: REPLY, isFirstOfReply: true },
@@ -120,7 +120,7 @@ test('right-click a passage: reply puts it in the reply bar, yes sends at once',
     return { text: e.text }
   })
   const menu = await $.ui.mount({
-    plugin: 'fs-answer-buttons',
+    plugin: 'answer-buttons',
     surface: 'desktop',
     component: 'ContextMenu',
     props: { selection: { text: 'Move the reminder to Monday' } },
@@ -131,7 +131,7 @@ test('right-click a passage: reply puts it in the reply bar, yes sends at once',
   await menu.unmount()
 
   const bar = await $.ui.mount({
-    plugin: 'fs-answer-buttons',
+    plugin: 'answer-buttons',
     surface: 'desktop',
     component: 'AbovePrompt',
     // Only what the bar reads; the rest of the band's props do not matter here.
@@ -160,7 +160,7 @@ test('right-click a passage: reply puts it in the reply bar, yes sends at once',
 
   // A second reply with the same words, to another passage.
   const again = await $.ui.mount({
-    plugin: 'fs-answer-buttons',
+    plugin: 'answer-buttons',
     surface: 'desktop',
     component: 'ContextMenu',
     props: { selection: { text: 'Book the meeting room' } },
@@ -173,7 +173,7 @@ test('right-click a passage: reply puts it in the reply bar, yes sends at once',
   // Each sent bubble shows what it replied to; other rows show nothing.
   const shows = async (requestId: string, text: string, kind = 'composer') => {
     const row = await $.ui.mount({
-      plugin: 'fs-answer-buttons',
+      plugin: 'answer-buttons',
       surface: 'desktop',
       component: 'UserMessage',
       requestId,
@@ -200,7 +200,7 @@ test('right-click a reply with nothing selected: reply to it, or to one of its q
   })
   const reply = await $.ui.mount({ ...MESSAGE, requestId: 'msg-menu', surface: 'desktop' })
   const menu = await $.ui.mount({
-    plugin: 'fs-answer-buttons',
+    plugin: 'answer-buttons',
     surface: 'desktop',
     component: 'ContextMenu',
     props: { row: { component: 'AssistantMessage', requestId: 'msg-menu' } },
@@ -333,7 +333,7 @@ test('desktop: every reply has a Reply that shows on hover; the terminal has non
   await desk.press({ key: 'msg-plain:reply-all' })
   await desk.unmount()
   const bar = await $.ui.mount({
-    plugin: 'fs-answer-buttons',
+    plugin: 'answer-buttons',
     surface: 'desktop',
     component: 'AbovePrompt',
     // Only what the bar reads; the rest of the band's props do not matter here.

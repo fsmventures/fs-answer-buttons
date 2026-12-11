@@ -38,39 +38,56 @@ In detail:
 
 Open questions (*which*, *what*, *how* … and *this or that?*) get no Yes and No; without written options they get no row at all, since you answer them by typing. Quotes, code blocks and tables are left alone: they hold drafts and material for someone else. English and German questions are both understood.
 
+## Requirements
+
+Claude Code with plugin support: the terminal, the desktop app's Code tab, VS Code or the mobile apps. `claude plugin test .` runs the tests in `tests/`. Nothing else to install.
+
 ## Install
 
-The quickest way: paste this into Claude Code (the desktop app's Code tab or a terminal session), and Claude installs it for you:
+Paste this into Claude Code (a terminal session or the desktop app's Code tab) and Claude installs it for you:
 
 ```text
-Please install the Claude Code plugin "fs-answer-buttons" for me. Run `claude plugin install fs-answer-buttons --marketplace fsmventures/fs-answer-buttons --scope user -y`, then tell me to type /reload-plugins (new chats pick it up on their own).
+Install the Claude Code plugin "answer-buttons" for me. Run `claude plugin install answer-buttons --marketplace markussmueller/claude-answer-buttons --scope user -y`, then tell me to type /reload-plugins (new chats pick it up on their own).
 ```
 
-Or do it yourself, at the prompt of a Claude Code terminal session:
-
-```
-/plugin install fs-answer-buttons --marketplace fsmventures/fs-answer-buttons
-```
-
-Answer `y` to add the marketplace, then pick a scope: **user** turns it on in every project, the desktop app's sessions included.
-
-From a shell:
+Or run it yourself from a shell:
 
 ```bash
-claude plugin install fs-answer-buttons --marketplace fsmventures/fs-answer-buttons
+claude plugin install answer-buttons --marketplace markussmueller/claude-answer-buttons --scope user
 ```
 
-In the desktop app, where `/plugin` does not run: click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `fsmventures/fs-answer-buttons`, then **Add plugin**.
+At the prompt of a Claude Code terminal session, the same is `/plugin install answer-buttons --marketplace markussmueller/claude-answer-buttons`: answer `y` to add the marketplace, then pick **user** so it works in every project, the desktop app's sessions included.
 
-To turn it off or remove it:
+In the desktop app, where `/plugin` does not run: click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `markussmueller/claude-answer-buttons`, then **Add plugin**.
+
+## Remove
 
 ```bash
-claude plugin disable fs-answer-buttons@fs-answer-buttons
+claude plugin uninstall answer-buttons@claude-answer-buttons
+claude plugin marketplace remove claude-answer-buttons
 ```
+
+`claude plugin disable answer-buttons@claude-answer-buttons` switches it off and keeps it installed.
+
+### Installed it as fs-answer-buttons?
+
+Until 11 Dec 2026 this plugin was `fs-answer-buttons` in `fsmventures/fs-answer-buttons`. That copy keeps working but gets no updates. To move over:
 
 ```bash
 claude plugin uninstall fs-answer-buttons@fs-answer-buttons
+claude plugin marketplace remove fs-answer-buttons
+claude plugin install answer-buttons --marketplace markussmueller/claude-answer-buttons --scope user
 ```
+
+Rows you had already answered show their buttons again, because the answers were stored under the old name.
+
+## Limits
+
+- It only reads questions written the way "What counts as a question" describes. Claude follows that most of the time because the plugin tells it how to ask, but a question buried in a paragraph gets no row.
+- Open questions without written options get no buttons: you type those answers.
+- The messenger-style Reply (right-click, the ↩ on hover, the bar above the message box) is desktop-app only. The terminal and the other surfaces show the buttons and the per-question Reply.
+- Plugins cannot add to the app's own icon row under a reply, so the buttons sit below the reply text.
+- It keeps the last 300 answered questions per chat.
 
 ## Privacy
 
@@ -90,8 +107,8 @@ claude plugin test .
 claude --plugin-dir .
 ```
 
-The code is in `hooks/`: `points.ts` finds the questions, `register.tsx` draws the buttons. Tested with Claude Code 2.1.340.
+The code is in `hooks/`: `points.ts` finds the questions, `register.tsx` draws the buttons. `claude plugin test .` runs the tests in `tests/`.
 
 ## License
 
-MIT © 2026 [Fidelity Studio](https://fidelitystudio.ch)
+MIT © 2026 Markus Müller. See [LICENSE](LICENSE) and [CHANGELOG.md](CHANGELOG.md).

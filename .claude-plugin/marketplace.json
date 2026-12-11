@@ -1,13 +1,13 @@
 {
-  "name": "fs-answer-buttons",
+  "name": "claude-answer-buttons",
   "description": "Answer buttons under the questions in Claude Code replies, and a messenger-style Reply.",
   "owner": {
-    "name": "Fidelity Studio",
-    "url": "https://fidelitystudio.ch"
+    "name": "Markus Müller",
+    "url": "https://github.com/markussmueller"
   },
   "plugins": [
     {
-      "name": "fs-answer-buttons",
+      "name": "answer-buttons",
       "source": "./"
     }
   ]

@@ -7,7 +7,7 @@ import type { Point } from './points'
 // What was tapped, by `<message id>#<point id>`, so a redraw shows the answer
 // instead of the buttons. Change the tag when the value's form changes.
 const answered = atom(
-  { plugin: 'fs-answer-buttons', key: 'answered' } as const,
+  { plugin: 'answer-buttons', key: 'answered' } as const,
   {},
   { shape: 'answered-1' },
 )
@@ -15,14 +15,14 @@ const KEEP = 300
 
 // The passage the next message replies to, shown above the message box like
 // a messenger's reply bar until the message goes out or ✕ clears it.
-const replyTo = atom({ plugin: 'fs-answer-buttons', key: 'replyTo' } as const, null)
+const replyTo = atom({ plugin: 'answer-buttons', key: 'replyTo' } as const, null)
 
 // What each reply was sent in reply to, by the id of the row it was stored
 // as, so the sent bubble can show it: a message sent at once is drawn from
 // what was typed, without the quote that went out with it. By row, not by
 // text: two replies that both say "test" keep their own quotes, and no other
 // row picks one up. Kept with the conversation.
-const quoted = atom({ plugin: 'fs-answer-buttons', key: 'quoted' } as const, {}, { shape: 'quoted-2' })
+const quoted = atom({ plugin: 'answer-buttons', key: 'quoted' } as const, {}, { shape: 'quoted-2' })
 
 // The reply just sent, until the row that stores it comes by.
 let sending: { text: string; quote: string } | null = null
@@ -84,7 +84,7 @@ function sentLabel(answer: string): string {
 // shape the buttons read. Without it Claude often asks through its own
 // question box, which has none of these buttons.
 const ASKING = [
-  'This session shows answer buttons under your replies (the fs-answer-buttons plugin).',
+  'This session shows answer buttons under your replies (the answer-buttons plugin).',
   'When you ask the user something in a reply, write each question as its own numbered line',
   'ending in "?" ("1. Merge the fix now?") or as a bold line ending in "?"',
   '("**Shall I send the draft?**"). Put any options on their own lines right below it',
@@ -107,7 +107,7 @@ export const register: Register = on => {
     return {
       sections: [
         ...composed.sections,
-        { id: 'fs-answer-buttons:asking', text: ASKING, scope: 'session' },
+        { id: 'answer-buttons:asking', text: ASKING, scope: 'session' },
       ],
     }
   })
