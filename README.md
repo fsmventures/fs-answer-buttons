@@ -111,6 +111,10 @@ claude --plugin-dir .
 
 The code is in `hooks/`: `points.ts` finds the questions, `register.tsx` draws the buttons. `claude plugin test .` runs the tests in `tests/`.
 
+## Problems
+
+Open an issue on GitHub with your Claude Code version, the question Claude asked and what the buttons showed. A security problem goes privately through **Report a vulnerability** on the repository's Security tab, not into a public issue.
+
 ## License
 
 MIT © 2026 Markus Müller. See [LICENSE](LICENSE) and [CHANGELOG.md](CHANGELOG.md).
