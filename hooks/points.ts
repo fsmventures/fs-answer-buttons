@@ -1,9 +1,10 @@
 // Finds the answerable points in one block of an assistant reply.
 //
 // The convention it reads (how chats commonly write questions):
-// - a numbered line that asks ("2. Send the draft today?"),
+// - a numbered line that asks, ending in "?" ("2. Send the draft today?"),
 // - a question on its own bold line ("**Shall I send it?**"); never one in a
-//   quote, code block or table, which is text for someone else,
+//   quote, code block, table or heading, which is text for someone else, and
+//   never a line that goes on after its "?" (a lead-in answered right there),
 // - either one followed, at most one blank line later, by lettered options on
 //   their own lines ("A. Starter trio", "**B** Leave it", "- C: later"), or
 //   numbered ones under a question that has no number of its own ("1. x"),
@@ -46,9 +47,6 @@ const BOARD_ID = /(?<![\w-])([A-Z]{1,4}-\d{1,6})\b/
 const FENCE = /^\s*(```|~~~)/
 const OPEN_WORDS =
   /^(?:which|what|when|how|where|who|whom|whose|why|welche[rsnm]?|was|wann|wie|wo|wer|warum|wieso|weshalb)\b/i
-// Text right after the "?" that answers it: the line reports, it does not ask.
-const ANSWER_AFTER =
-  /^(?:no|yes|nothing|none|because|done|all|nein|ja|nichts|weil|erledigt|alles)\b/i
 
 function plain(text: string): string {
   return text
@@ -66,14 +64,15 @@ function unquoted(text: string): string {
   )
 }
 
-// A line asks when it ends with its own question mark, or when the question
-// mark is followed by more that is not its answer ("Merge it? It is green.").
-// One inside a quotation («Did you fix it?») does not count.
+// A line asks only when it ends with its own question mark (a closing
+// "(recommended)" or other bracket aside). Text after the "?" on the same line
+// makes it a lead-in that is answered right there ("**Do you get e-mails?** By
+// default ..."), so it asks nothing, bold or not, numbered or not. A reason
+// for a real question goes on the line below. One inside a quotation («Did you
+// fix it?») does not count.
 function asks(text: string): boolean {
   const t = unquoted(text).replace(/\s*\([^)]*\)\s*$/, '').trim()
-  if (/\?$/.test(t)) return true
-  const after = /\?\s+(\S.*)$/.exec(t)?.[1]
-  return after !== undefined && /^[A-Z(]/.test(after) && !ANSWER_AFTER.test(after)
+  return /\?$/.test(t)
 }
 
 // "Which name: ..." and "ABC-614: which kit ...?" are both open: the open word

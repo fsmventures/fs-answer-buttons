@@ -2,6 +2,10 @@
 
 All notable changes to this plugin. Versions follow [semantic versioning](https://semver.org).
 
+## 1.4.1, 2026-12-11
+
+- A question answered on its own line, like `**Do you get e-mails?** Yes, …`, draws no buttons. A line asks only when it ends with its "?".
+
 ## Renamed, 2026-12-11
 
 The repository is now `markussmueller/claude-answer-buttons-mod`, so its name says it is a Claude mod. The plugin stays `answer-buttons` and the marketplace stays `claude-answer-buttons`, so existing installs keep working and updating; only the install address changed. GitHub redirects the old address.

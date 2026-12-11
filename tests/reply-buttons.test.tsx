@@ -5,7 +5,7 @@ import { buttonText, findPoints, isYesNo, rowTag } from '../hooks/points'
 const REPLY = [
   '**Three things need you**',
   '',
-  '1. Merge the upload fix now (PR 1196)? It is green and reviewed.',
+  '1. Merge the upload fix now (PR 1196)?',
   '2. Send the draft to the client today?',
   '3. Desk setup ABC-614: which kit should we buy?',
   '   A. Starter set, about USD 31',
@@ -83,7 +83,7 @@ test('tap two points and reply to the third, on every surface', async ($, on) =>
     await ui.press({ key: `${id}#2:reply` })
 
     expect(sent).toEqual([
-      '1 «Merge the upload fix now (PR 1196)? It is green and reviewed.»: yes',
+      '1 «Merge the upload fix now (PR 1196)?»: yes',
       'ABC-614 «Desk setup ABC-614: which kit should we buy?»: B (Full set with a lamp, about USD 82)',
     ])
     expect(filled).toEqual(['2 «Send the draft to the client today?»: '])
@@ -498,4 +498,67 @@ test('real questions keep their rows; open questions without choices get none', 
     '3. Who is their contact for the content?',
   ].join('\n')
   expect(findPoints(open)).toEqual([])
+})
+
+// Markus, 11 Dec 2026: a reply that used his questions as bold lead-ins and
+// answered each on the same line drew "2 Yes No" under item 2 (item 1 drew
+// none only because "Dumbledore or the Sorting Hat" read as "this or that?").
+const ANSWERED_LEAD_INS = [
+  'The problem as I take it: a stranger\'s issue must never sit unseen. I\'m setting that up now.',
+  '',
+  '**1. Is Dumbledore or the Sorting Hat watching today?** Not that I know of. A helper is checking the desks and the scheduled jobs, and I bring you what it finds.',
+  '',
+  '**2. Do you get e-mails?** By default GitHub e-mails the owner of a repository about new issues and pull requests. Whether that is switched on for you, and which address it goes to, is part of the same check.',
+  '',
+  '**3. The watch, being set up on the Mac Studio**',
+  '',
+  '- **When:** hourly between 07:00 and 20:00, plus once at 07:00 for the night.',
+  '- **Security reports** reach you at once.',
+  '',
+  'Blind spot: what a stranger writes in an issue can be an attempt to steer an agent.',
+  '',
+  "**Up next:** what watches today, how GitHub's e-mails are set for you, and the watch after its first real run.",
+].join('\n')
+
+test('a question answered on its own line is a lead-in: no buttons', () => {
+  expect(findPoints(ANSWERED_LEAD_INS)).toEqual([])
+  // Text after the "?" on the same line, bold or not, numbered or not.
+  expect(findPoints('**Do you get e-mails?** By default GitHub e-mails you.')).toEqual([])
+  expect(findPoints('2. Do you get e-mails? By default GitHub e-mails you.')).toEqual([])
+  expect(findPoints('1. Merge the fix now? It is green and reviewed.')).toEqual([])
+  expect(findPoints('**Shall I send it?** Yes, it went out at 9.')).toEqual([])
+})
+
+test('real questions keep their buttons next to answered lead-ins', () => {
+  const mixed = [
+    '**1. Do you get e-mails?** Yes, at the main address.',
+    '',
+    '2. Merge the fix now?',
+    '',
+    '**Shall I send the draft?**',
+    '',
+    '**Which route?**',
+    'A. Spare account (recommended)',
+    'B. Main account',
+  ].join('\n')
+  const points = findPoints(mixed)
+  expect(points.map(p => p.id)).toEqual(['2', 'Q1', 'Q2'])
+  expect(points[2]?.choices.map(c => c.label)).toEqual(['A', 'B'])
+  // A closing "(recommended)" or bracket after the "?" still asks.
+  expect(findPoints('**Merge it now? (recommended)**').length).toBe(1)
+  expect(findPoints('1. Merge it now? (PR 12)').length).toBe(1)
+})
+
+test('neighbours: a reason below asks, headings, quotes, tables and code never do', () => {
+  // A question line with its reason or context on the next line still asks.
+  const below = findPoints('**Shall I merge it?**\nIt is green and reviewed.')
+  expect(below.map(p => p.isYesNo)).toEqual([true])
+  expect(findPoints('1. Merge the fix now?\nIt is green and reviewed.').length).toBe(1)
+  // A heading that ends in "?" titles a section.
+  expect(findPoints('## Do you get e-mails?\nBy default GitHub e-mails you.')).toEqual([])
+  expect(findPoints('### 2. Is it watched?')).toEqual([])
+  // Quoted, tabled or fenced questions are text for someone else.
+  expect(findPoints('> **Shall I send it?**\n> 1. Merge it?')).toEqual([])
+  expect(findPoints('| 1. Merge it? | yes |')).toEqual([])
+  expect(findPoints('```\n**Shall I send it?**\n```')).toEqual([])
 })

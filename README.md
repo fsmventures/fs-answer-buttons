@@ -16,7 +16,7 @@ Once answered, each row keeps your answer, with a way to change it:
 - **One button per option** when the question lists choices (A, B, C or 1, 2, 3). An option marked `(recommended)` becomes the main button.
 - **Reply** to answer in your own words: it fills the message box with the question it answers.
 - **What a tap sends** names the question, so Claude knows what you answered, even several replies later:
-  `1 «Merge the image fix now? It is green and reviewed.»: yes`
+  `1 «Merge the image fix now?»: yes`
 - **Buttons stay** under every reply until you answer them, also after newer replies come in, so you can work through a long list at your own pace.
 - **Answered questions stay answered**: the row then reads `✓ Yes` with **Change** beside it, also after you close and resume the chat.
 - **Every row says which question it answers**: the question's number, as the reply shows it. A question without a number shows its own words above its buttons.
@@ -35,6 +35,8 @@ In detail:
 - options on the lines below: `A. Mountain at dawn`, `**B** Team photo`, `- C: later`, or `1.` `2.` `3.` under a question without a number of its own
 - options in one line: `Which name: 1 acme-live, 2 acme-collab?` or, on the next line, `A: Send it · B: Wait`
 - a ticket id in the question (`WEB-212`) goes out with the answer, so Claude knows which ticket you mean
+
+A line that goes on after its "?" asks nothing: `**Do you get e-mails?** Yes, at the main address.` is a lead-in Claude answers right there, so it gets no row. A reason for a real question goes on the line below it.
 
 Open questions (*which*, *what*, *how* … and *this or that?*) get no Yes and No; without written options they get no row at all, since you answer them by typing. Quotes, code blocks and tables are left alone: they hold drafts and material for someone else. English and German questions are both understood.
 
