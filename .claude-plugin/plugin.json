@@ -1,11 +1,12 @@
 {
   "name": "answer-buttons",
+  "displayName": "Answer buttons, a Claude mod",
   "version": "1.4.0",
   "description": "Answer buttons under Claude's replies: one tap answers a numbered or bold question or picks option A, B or C. In the desktop app, right-click a reply to reply to it, like in a messenger.",
   "author": { "name": "Markus Müller", "url": "https://github.com/markussmueller" },
-  "homepage": "https://github.com/markussmueller/claude-answer-buttons",
-  "repository": "https://github.com/markussmueller/claude-answer-buttons",
+  "homepage": "https://github.com/markussmueller/claude-answer-buttons-mod",
+  "repository": "https://github.com/markussmueller/claude-answer-buttons-mod",
   "license": "MIT",
-  "keywords": ["buttons", "replies", "questions", "mod"],
+  "keywords": ["buttons", "replies", "questions", "mod", "claude-mod", "claude-code-mod"],
   "types": "./types/index.d.ts"
 }

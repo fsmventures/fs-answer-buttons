@@ -1,6 +1,6 @@
-# Answer Buttons for Claude Code
+# Answer buttons, a Claude mod
 
-When a Claude Code reply asks you something, this mod puts answer buttons under it. Tap **Yes**, **No** or one of the options, and your answer goes out as your next message. **Reply** puts a draft that names the question into the message box, so you can write a longer answer.
+When a Claude Code reply asks you something, this Claude mod puts answer buttons under it. Tap **Yes**, **No** or one of the options, and your answer goes out as your next message. **Reply** puts a draft that names the question into the message box, so you can write a longer answer.
 
 ![Answer buttons under a reply in the Claude desktop app](docs/desktop.png)
 
@@ -47,18 +47,18 @@ Claude Code with plugin support: the terminal, the desktop app's Code tab, VS Co
 Paste this into Claude Code (a terminal session or the desktop app's Code tab) and Claude installs it for you:
 
 ```text
-Install the Claude Code plugin "answer-buttons" for me. Run `claude plugin install answer-buttons --marketplace markussmueller/claude-answer-buttons --scope user -y`, then tell me to type /reload-plugins (new chats pick it up on their own).
+Install the Claude mod "answer-buttons" for me. Run `claude plugin install answer-buttons --marketplace markussmueller/claude-answer-buttons-mod --scope user -y`, then tell me to type /reload-plugins (new chats pick it up on their own).
 ```
 
 Or run it yourself from a shell:
 
 ```bash
-claude plugin install answer-buttons --marketplace markussmueller/claude-answer-buttons --scope user
+claude plugin install answer-buttons --marketplace markussmueller/claude-answer-buttons-mod --scope user
 ```
 
-At the prompt of a Claude Code terminal session, the same is `/plugin install answer-buttons --marketplace markussmueller/claude-answer-buttons`: answer `y` to add the marketplace, then pick **user** so it works in every project, the desktop app's sessions included.
+At the prompt of a Claude Code terminal session, the same is `/plugin install answer-buttons --marketplace markussmueller/claude-answer-buttons-mod`: answer `y` to add the marketplace, then pick **user** so it works in every project, the desktop app's sessions included.
 
-In the desktop app, where `/plugin` does not run: click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `markussmueller/claude-answer-buttons`, then **Add plugin**.
+In the desktop app, where `/plugin` does not run: click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `markussmueller/claude-answer-buttons-mod`, then **Add plugin**.
 
 ## Remove
 
@@ -76,7 +76,7 @@ Until 11 Dec 2026 this plugin was `fs-answer-buttons` in `fsmventures/fs-answer-
 ```bash
 claude plugin uninstall fs-answer-buttons@fs-answer-buttons
 claude plugin marketplace remove fs-answer-buttons
-claude plugin install answer-buttons --marketplace markussmueller/claude-answer-buttons --scope user
+claude plugin install answer-buttons --marketplace markussmueller/claude-answer-buttons-mod --scope user
 ```
 
 Rows you had already answered show their buttons again, because the answers were stored under the old name.

@@ -1,6 +1,6 @@
 {
   "name": "claude-answer-buttons",
-  "description": "Answer buttons under the questions in Claude Code replies, and a messenger-style Reply.",
+  "description": "Answer buttons, a Claude mod: buttons under the questions in Claude Code replies, and a messenger-style Reply.",
   "owner": {
     "name": "Markus Müller",
     "url": "https://github.com/markussmueller"

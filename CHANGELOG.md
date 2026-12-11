@@ -2,6 +2,10 @@
 
 All notable changes to this plugin. Versions follow [semantic versioning](https://semver.org).
 
+## Renamed, 2026-12-11
+
+The repository is now `markussmueller/claude-answer-buttons-mod`, so its name says it is a Claude mod. The plugin stays `answer-buttons` and the marketplace stays `claude-answer-buttons`, so existing installs keep working and updating; only the install address changed. GitHub redirects the old address.
+
 ## Moved, 2026-12-11
 
 The repository moved from `fsmventures/fs-answer-buttons` to `markussmueller/claude-answer-buttons`, and the plugin is now `answer-buttons` (marketplace `claude-answer-buttons`). The code is 1.4.0 unchanged apart from the name. GitHub redirects the old address. To switch an existing install, see "Installed it as fs-answer-buttons?" in the README.
